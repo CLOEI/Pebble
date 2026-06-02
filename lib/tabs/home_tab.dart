@@ -32,6 +32,7 @@ class _HomeTabState extends State<HomeTab> {
   static const _quickSnackIds = ['SNK-017', 'SNK-012', 'SNK-046'];
 
   List<Snack> _quickSelections = [];
+  List<Snack> _allSnacks = [];
   List<Exercise> _pendingTasks = [];
 
   @override
@@ -95,6 +96,7 @@ class _HomeTabState extends State<HomeTab> {
       _kcalBurned = kcalBurned;
       _todayCompleted = todayCompleted;
       _quickSelections = quickSnacks;
+      _allSnacks = allSnacks;
       _pendingTasks = pending;
     });
 
@@ -552,6 +554,7 @@ class _HomeTabState extends State<HomeTab> {
       total: _kcalLimit,
       label: 'kcal left',
       onAdd: (v) => UserStorage.addConsumption(name: 'Manual', kcal: v),
+      onAddTap: () => _showSnackPickerSheet(context),
       bottom: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -717,6 +720,7 @@ class _HomeTabState extends State<HomeTab> {
     required String label,
     required void Function(int) onAdd,
     required Widget bottom,
+    VoidCallback? onAddTap,
   }) {
     return Container(
       decoration: BoxDecoration(
@@ -776,7 +780,7 @@ class _HomeTabState extends State<HomeTab> {
                   ),
                 ),
                 GestureDetector(
-                  onTap: () => _showAddDialog(
+                  onTap: onAddTap ?? () => _showAddDialog(
                     context: context,
                     title: 'Add $label',
                     onAdd: onAdd,
@@ -800,6 +804,134 @@ class _HomeTabState extends State<HomeTab> {
             child: bottom,
           ),
         ],
+      ),
+    );
+  }
+
+  void _showSnackPickerSheet(BuildContext context) {
+    final searchController = TextEditingController();
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          final query = searchController.text.toLowerCase();
+          final filtered = query.isEmpty
+              ? _allSnacks
+              : _allSnacks
+                  .where((s) => s.name.toLowerCase().contains(query))
+                  .toList();
+
+          return DraggableScrollableSheet(
+            initialChildSize: 0.65,
+            minChildSize: 0.4,
+            maxChildSize: 0.92,
+            expand: false,
+            builder: (_, scrollController) => Column(
+              children: [
+                const SizedBox(height: 12),
+                Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.black12,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Text(
+                    'Add a snack',
+                    style: GoogleFonts.inter(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: TextField(
+                    controller: searchController,
+                    onChanged: (_) => setSheetState(() {}),
+                    decoration: InputDecoration(
+                      hintText: 'Search snacks...',
+                      prefixIcon: const Icon(Icons.search, size: 20),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(color: Colors.black.withValues(alpha: 0.15)),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(color: Colors.black.withValues(alpha: 0.15)),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Expanded(
+                  child: ListView.builder(
+                    controller: scrollController,
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                    itemCount: filtered.length,
+                    itemBuilder: (_, i) {
+                      final snack = filtered[i];
+                      return ListTile(
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        title: Text(
+                          snack.name,
+                          style: GoogleFonts.inter(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        subtitle: Text(
+                          snack.category,
+                          style: GoogleFonts.inter(
+                            fontSize: 12,
+                            color: Colors.black45,
+                          ),
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '${snack.kcal} kcal',
+                              style: GoogleFonts.inter(
+                                fontSize: 13,
+                                color: Colors.black54,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Container(
+                              width: 32,
+                              height: 32,
+                              decoration: BoxDecoration(
+                                color: Colors.black87,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Icon(Icons.add, color: Colors.white, size: 18),
+                            ),
+                          ],
+                        ),
+                        onTap: () {
+                          UserStorage.addConsumption(name: snack.name, kcal: snack.kcal);
+                          Navigator.pop(ctx);
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
