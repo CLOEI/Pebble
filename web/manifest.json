@@ -1,6 +1,6 @@
 {
-    "name": "pebble",
-    "short_name": "pebble",
+    "name": "Pebble",
+    "short_name": "Pebble",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
