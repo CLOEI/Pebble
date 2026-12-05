@@ -7,6 +7,7 @@ import 'services/user_storage.dart';
 import 'services/workout_repository.dart';
 import 'services/step_counter_service.dart';
 import 'services/jump_counter_service.dart';
+import 'utils/health_calc.dart';
 
 class WorkoutDetailPage extends StatefulWidget {
   const WorkoutDetailPage({
@@ -160,7 +161,7 @@ class _WorkoutDetailPageState extends State<WorkoutDetailPage> {
       name: widget.exercise.name,
       durationSec: duration,
       kcal: kcal,
-      expGain: kcal,
+      expGain: HealthCalc.expPerTask,
     );
     if (!mounted) return;
     Navigator.of(context).pop(true);

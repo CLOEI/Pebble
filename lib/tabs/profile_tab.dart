@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/user_storage.dart';
 import '../customize_page.dart';
+import '../utils/health_calc.dart';
 
 class ProfileTab extends StatefulWidget {
   const ProfileTab({super.key});
@@ -19,11 +20,11 @@ class _ProfileTabState extends State<ProfileTab> {
   bool _todayCompleted = false;
   late final PageController _weekController;
 
-  static const _expPerLevel = 500;
+  static const _expPerLevel = HealthCalc.expPerLevel;
   static const _dayLabels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
-  int get _level => (_exp ~/ _expPerLevel) + 1;
-  int get _expInLevel => _exp % _expPerLevel;
+  int get _level => HealthCalc.levelFor(_exp);
+  int get _expInLevel => HealthCalc.expInLevel(_exp);
   int get _daysActive => _activeDays.length;
 
   int get _currentStreak {
@@ -192,6 +193,8 @@ class _ProfileTabState extends State<ProfileTab> {
                       _buildProfileCard(
                           pebble, expression, name, age, weight),
                       const SizedBox(height: 16),
+                      _buildBodyInfoCard(),
+                      const SizedBox(height: 12),
                       // Stat cards row
                       Row(
                         children: [
@@ -471,6 +474,95 @@ class _ProfileTabState extends State<ProfileTab> {
   }
 
   // ── Stat cards ────────────────────────────────────────────────────────────
+
+  // ── Body info card (BMI + Broca) ──────────────────────────────────────────
+
+  Widget _buildBodyInfoCard() {
+    final weight = (_userData!['weight'] as int).toDouble();
+    final height = (_userData!['height'] as int).toDouble();
+    final bmi = HealthCalc.bmi(weightKg: weight, heightCm: height);
+    final category = HealthCalc.classifyBmi(bmi);
+    final showSuggestion = HealthCalc.showWeightSuggestion(category);
+    final ideal = HealthCalc.idealBodyWeightKg(height);
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.07),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Body info',
+            style: GoogleFonts.inter(
+              fontSize: 14,
+              fontWeight: FontWeight.bold,
+              color: Colors.black87,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      bmi.toStringAsFixed(1),
+                      style: GoogleFonts.inter(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: const Color(0xFFF5A623),
+                      ),
+                    ),
+                    Text(
+                      'BMI · ${category.label}',
+                      style: GoogleFonts.inter(
+                          fontSize: 11, color: Colors.black45),
+                    ),
+                  ],
+                ),
+              ),
+              if (showSuggestion) ...[
+                Container(width: 1, height: 32, color: Colors.black12),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${ideal.round()} kg',
+                        style: GoogleFonts.inter(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: const Color(0xFFF5A623),
+                        ),
+                      ),
+                      Text(
+                        'Suggested weight (Broca)',
+                        style: GoogleFonts.inter(
+                            fontSize: 11, color: Colors.black45),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _buildStreakCard() {
     return Container(

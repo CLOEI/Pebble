@@ -4,6 +4,7 @@ import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:google_fonts/google_fonts.dart';
 import '../services/user_storage.dart';
 import '../services/snack_repository.dart';
+import '../utils/health_calc.dart';
 
 class _DragScrollBehavior extends MaterialScrollBehavior {
   const _DragScrollBehavior();
@@ -41,12 +42,11 @@ class _CaloriesTabState extends State<CaloriesTab> {
   String? _selectedCategory;
   int? _maxKcal = 400;
 
-  static const _kcalLimit = 3000;
-  static const _expPerLevel = 500;
   static const _dayLabels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
+  int get _kcalLimit => HealthCalc.dailyEnergyTargetFor(_userData!);
   int get _kcalLeft => _kcalLimit - _kcalConsumed;
-  int get _level => (_exp ~/ _expPerLevel) + 1;
+  int get _level => HealthCalc.levelFor(_exp);
 
   @override
   void initState() {

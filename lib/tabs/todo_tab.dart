@@ -4,6 +4,7 @@ import '../services/user_storage.dart';
 import '../services/workout_repository.dart';
 import '../workout_detail_page.dart';
 import '../celebration_dialog.dart';
+import '../utils/health_calc.dart';
 
 class TodoTab extends StatefulWidget {
   const TodoTab({super.key});
@@ -27,11 +28,11 @@ class _TodoTabState extends State<TodoTab> {
   WeekPlan? _weekPlan;
   List<Exercise> _todayExercises = [];
 
-  static const _expPerLevel = 500;
+  static const _expPerLevel = HealthCalc.expPerLevel;
   static const _dayLabels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
-  int get _level => (_exp ~/ _expPerLevel) + 1;
-  int get _expInLevel => _exp % _expPerLevel;
+  int get _level => HealthCalc.levelFor(_exp);
+  int get _expInLevel => HealthCalc.expInLevel(_exp);
 
   int _computeBurnGoal(
     List<Exercise> exercises,

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../utils/health_calc.dart';
 
 class UserStorage {
   static const _keyName = 'name';
@@ -17,7 +18,7 @@ class UserStorage {
   static const _keyExp = 'exp';
   static const _keyUnlockedPebbles = 'unlocked_pebbles';
 
-  static const _defaultUnlockedPebbles = {0, 1, 2, 3, 4};
+  static final _defaultUnlockedPebbles = HealthCalc.pebblesUnlockedAt(1);
 
   static final _prefs = SharedPreferencesAsync();
 
@@ -162,7 +163,9 @@ class UserStorage {
 
     if (expGain > 0) {
       final currentExp = await getExp();
-      await _prefs.setInt(_keyExp, currentExp + expGain);
+      final newExp = currentExp + expGain;
+      await _prefs.setInt(_keyExp, newExp);
+      await _unlockPebblesForExp(newExp);
     }
 
     final dayKey = _dateKey(day);
@@ -219,6 +222,13 @@ class UserStorage {
     _notifyChanged();
   }
 
+  /// Unlocks every Pebble reached by the level that [exp] corresponds to.
+  static Future<void> _unlockPebblesForExp(int exp) async {
+    for (final index in HealthCalc.pebblesUnlockedAt(HealthCalc.levelFor(exp))) {
+      await unlockPebble(index);
+    }
+  }
+
   // ── EXP ──────────────────────────────────────────────────────────────────
 
   static Future<int> getExp() async {
@@ -228,7 +238,9 @@ class UserStorage {
   static Future<void> addExp(int amount) async {
     if (amount <= 0) return;
     final current = await getExp();
-    await _prefs.setInt(_keyExp, current + amount);
+    final newExp = current + amount;
+    await _prefs.setInt(_keyExp, newExp);
+    await _unlockPebblesForExp(newExp);
     _notifyChanged();
   }
 

@@ -4,6 +4,7 @@ import '../services/user_storage.dart';
 import '../services/snack_repository.dart';
 import '../services/workout_repository.dart';
 import '../workout_detail_page.dart';
+import '../utils/health_calc.dart';
 
 class HomeTab extends StatefulWidget {
   const HomeTab({super.key});
@@ -24,9 +25,7 @@ class _HomeTabState extends State<HomeTab> {
   int _kcalBurned = 0;
   bool _todayCompleted = false;
 
-  static const _expPerLevel = 500;
-  static const _kcalLimit = 3000;
-  static const _burnGoal = 2000;
+  static const _expPerLevel = HealthCalc.expPerLevel;
   static const _dayLabels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
   static const _quickSnackIds = ['SNK-017', 'SNK-012', 'SNK-046'];
@@ -154,8 +153,9 @@ class _HomeTabState extends State<HomeTab> {
     return longest;
   }
 
-  int get _level => (_exp ~/ _expPerLevel) + 1;
-  int get _expInLevel => _exp % _expPerLevel;
+  int get _kcalLimit => HealthCalc.dailyEnergyTargetFor(_userData!);
+  int get _level => HealthCalc.levelFor(_exp);
+  int get _expInLevel => HealthCalc.expInLevel(_exp);
 
   Future<void> _openExercise(Exercise ex) async {
     final weight = (_userData?['weight'] as int?) ?? 70;
@@ -618,14 +618,12 @@ class _HomeTabState extends State<HomeTab> {
   Widget _buildKcalBurnedCard() {
     return _buildKcalCard(
       number: _kcalBurned,
-      total: _burnGoal,
       label: 'kcal burned',
       onAdd: (v) => UserStorage.addWorkout(
         exerciseId: 'CUSTOM',
         name: 'Manual',
         durationSec: 0,
         kcal: v,
-        expGain: v,
       ),
       bottom: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -646,8 +644,6 @@ class _HomeTabState extends State<HomeTab> {
             )
           else
             ..._pendingTasks.map((ex) {
-              final weight = (_userData?['weight'] as int?) ?? 70;
-              final expGain = ex.kcalForWeight(weight);
               return Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: GestureDetector(
@@ -695,7 +691,7 @@ class _HomeTabState extends State<HomeTab> {
                             borderRadius: BorderRadius.circular(50),
                           ),
                           child: Text(
-                            '$expGain Exp',
+                            '${HealthCalc.expPerTask} Exp',
                             style: GoogleFonts.inter(
                               fontSize: 13,
                               fontWeight: FontWeight.bold,
@@ -716,7 +712,7 @@ class _HomeTabState extends State<HomeTab> {
 
   Widget _buildKcalCard({
     required int number,
-    required int total,
+    int? total,
     required String label,
     required void Function(int) onAdd,
     required Widget bottom,
@@ -759,13 +755,14 @@ class _HomeTabState extends State<HomeTab> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
-                            '/ $total',
-                            style: GoogleFonts.inter(
-                              fontSize: 16,
-                              color: Colors.black45,
+                          if (total != null)
+                            Text(
+                              '/ $total',
+                              style: GoogleFonts.inter(
+                                fontSize: 16,
+                                color: Colors.black45,
+                              ),
                             ),
-                          ),
                           Text(
                             label,
                             style: GoogleFonts.inter(
